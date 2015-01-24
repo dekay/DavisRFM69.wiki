@@ -8,4 +8,4 @@ That is how it started, but it has spiralled out of control from there.
 
 [[Message Protocol|Message-Protocol]] details the format of the raw data messages transmitted from the ISS to the console.  Eight data bytes are transmitted.
 
-[[Harware Hacks|Hardware-Hacks]] a preliminary list of some of the hardware hacks that have sprung out of this effort.  DIY serial interfaces and dataloggers, wireless interfaces, and compatible receivers... they're all here.
+[[Harware Hacks|Hardware-Hacks]] is a preliminary list of some of the hardware hacks that have sprung out of this effort.  DIY serial interfaces and dataloggers, wireless interfaces, and compatible receivers... they're all here.
