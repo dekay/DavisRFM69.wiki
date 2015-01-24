@@ -1,7 +1,6 @@
-This page describes the message protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console. The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection is discussed in detail in:
-http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html.  
+This page describes the message protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console. The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection [is discussed in detail here.](http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html "MadScientist Labs")
 
-> **Note**: since that post was written, Davis issued a firmware update to lock out this kind of connection along with disabling third-party data loggers.  If your console is equipped with Firmware 3.0 or greater, a simple USB to Serial Adapter isn't going to work.  JoeBean on WXForum.net [wrote an epic post](http://www.wxforum.net/index.php?topic=18110.msg235399#msg235399 WXForum) that summarizes the reverse engineering effort by many others into one concise writeup detailing how to build your own data logger.
+> **Note**: since that post was written, Davis issued a firmware update to lock out this kind of connection along with disabling third-party data loggers.  If your console is equipped with Firmware 3.0 or greater, a simple USB to Serial Adapter isn't going to work.  JoeBean on WXForum.net [wrote an epic post](http://www.wxforum.net/index.php?topic=18110.msg235399#msg235399 "WXForum") that summarizes the reverse engineering effort by many others into one concise writeup detailing how to build your own data logger.
 
 Let's use the following STRMON snippet as an example.
 
@@ -50,7 +49,7 @@ else
   windDirection = 9 + Byte2 * 342.0 / 255.0;
 ```
 
-The Vue uses a Hall Effect sensor and this dead zone is significantly reduced. [This is the code](http://www.wxforum.net/index.php?topic=21967.msg213307#msg213307 WXForum) for calculating the wind speed for the Vue.
+The Vue uses a Hall Effect sensor and this dead zone is significantly reduced. [This is the code](http://www.wxforum.net/index.php?topic=21967.msg213307#msg213307 "WXForum") for calculating the wind speed for the Vue.
 
 ```
 if (Byte2 == 0)
@@ -69,7 +68,7 @@ The CRC is the same as that on the serial interface and is documented in the Dav
 
 ### Message 2: Supercap voltage (Vue only)
 
-Bytes 3 and 4 are for reporting the Supercap voltage.  The Supercap is a "super" capacitor that stores excess energy from the ISS solar cell during the day, which is then used to help power the console at night.  This design is very effective in extending the life of the non-rechargeable lithium CR2032 battery in the outdoor unit.  Both the VP2 ISS and the Vue have a Supercap, but only the Vue reports its status.  [Dario has determined](http://www.carluccio.de/davis-vue-hacking-part-2/ Dario's Blog) that the value is reported over a range of 3V to 8V and is calculated as follows:
+Bytes 3 and 4 are for reporting the Supercap voltage.  The Supercap is a "super" capacitor that stores excess energy from the ISS solar cell during the day, which is then used to help power the console at night.  This design is very effective in extending the life of the non-rechargeable lithium CR2032 battery in the outdoor unit.  Both the VP2 ISS and the Vue have a Supercap, but only the Vue reports its status.  [Dario has determined](http://www.carluccio.de/davis-vue-hacking-part-2/ "Dario's Blog") that the value is reported over a range of 3V to 8V and is calculated as follows:
 
 ```
 voltage = ((Byte3 * 4) + ((Byte4 && 0xC0) / 64)) / 100
@@ -79,7 +78,7 @@ voltage = ((Byte3 * 4) + ((Byte4 && 0xC0) / 64)) / 100
 
 Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.
 
-The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum).
+The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 "WXForum") and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 "WXForum").
 
 ```
 UVIndex = (Byte3 << 8 + Byte4) >> 6) / 50.0
@@ -87,7 +86,7 @@ UVIndex = (Byte3 << 8 + Byte4) >> 6) / 50.0
 
 ### Message 5: Rain Rate
 
-Bytes 3 and 4 contain the rain rate information.  The rate is actually the time in seconds between rain bucket tips in the ISS.  The rain rate is calculated from the bucket tip rate and the size of the bucket (0.01" of rain for units sold in North America).  More information [here](http://www.wxforum.net/index.php?topic=23652.msg230631#msg230631 WXForum) and [here]( Dhttp://www.carluccio.de/davis-vue-hacking-part-2/ario's Blog).
+Bytes 3 and 4 contain the rain rate information.  The rate is actually the time in seconds between rain bucket tips in the ISS.  The rain rate is calculated from the bucket tip rate and the size of the bucket (0.01" of rain for units sold in North America).  More information [here](http://www.wxforum.net/index.php?topic=23652.msg230631#msg230631 "WXForum") and [here]( Dhttp://www.carluccio.de/davis-vue-hacking-part-2/ "Dario's Blog").
 
 **TBD**: Is the rain bucket size different in different parts of the world, or is it the same and just calculated differently?
 
@@ -112,7 +111,7 @@ rainrate [mm/h] = 11520 / (((Byte4 && 0x30) / 16 * 250) + Byte3)
 ```
 ### Message 6: Solar Radiation
 
-Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
+Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 "WXForum") and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 "WXForum") for further discussion.
 
 ```
 Solar radiation = (Byte3 << 8 + Byte4) >> 6) * 1.757936
