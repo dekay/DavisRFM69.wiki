@@ -1,6 +1,6 @@
 ## Introduction
 ### What is DavisRFM69?
-DavisRFM69 is the result of efforts to reverse engineer the wireless transmissions by Davis Instruments in their weather stations, specifically their Integrated Sensor Suite (ISS) and the Vantage Pro2 (VP2_ Weather Station console.  A newer product, the Davis Vantage Vue, is a more integrated product with a few new messages added in, but is otherwise compatible.
+DavisRFM69 is the result of efforts to reverse engineer the wireless transmissions by Davis Instruments in their weather stations, specifically their Integrated Sensor Suite (ISS) and the Vantage Pro2 (VP2) Weather Station console.  A newer product, the Davis Vantage Vue, is a more integrated product with a few new messages added in, but is otherwise compatible.
 
 ## RF Transmission
 The system uses frequency-hopped spread spectrum for its transmission.  That might sound scary, but it isn't.  In a nutshell, here is how it works
@@ -163,14 +163,16 @@ gust = Byte3
 ### Message a: Humidity
 
 Humidity is represented as two bytes in Byte 3 and Byte 4 as a ten bit value.  Bits 5 and 4 in Byte 4 are the two most significant bits. Byte 3 is the low order byte. The ten bit value is then 10x the humidity value displayed on the console. The function of the four low order bits in Byte 3 that cause the apparent jitter are not known.
-
+```
+humidity = (((Byte4 >> 4) << 8) + Byte3) / 10.0
+```
 Here is an example using an actual message from my console.
 
 ```
 a0 06 52 83 38 00 5a c8
 ```
 
-The corresponding humidity is calculated as
+The corresponding humidity value is then
 
 ```
 ((0x38 >> 4) << 8) + 0x83 = 131 + 768 = 899 = 89.9% Relative Humidity
@@ -218,7 +220,7 @@ Update rates below are from Davis' specs and manuals. Data sizes and signing are
 - UV: 50 seconds
 - Soil Moisture: 62.5 seconds
 
-I think all other outdoor related values are calculated in the console. The only headers (ie Byte 0) I see from my wireless VP2 with no additional sensors connected are:
+I think all other outdoor related values are calculated in the console.
 
 ```
 40 50 60 80 90 a0 e0
