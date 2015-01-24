@@ -83,6 +83,14 @@ The CRC is the same as that on the serial interface and is documented in the Dav
 
 **Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work through these. This is what is known now.
 
+### Message 2: Supercap voltage (Vue only)
+
+Bytes 3 and 4 are for reporting the Supercap voltage.  The Supercap is a "super" capacitor that stores excess energy from the ISS solar cell during the day, which is then used to help power the console at night.  This design is very effective in extending the life of the non-rechargeable lithium CR2032 battery in the outdoor unit.  Both the VP2 ISS and the Vue have a Supercap, but only the Vue reports its status.  [Dario has determined](http://www.carluccio.de/davis-vue-hacking-part-2/ Dario's Blog) that the value is reported over a range of 3V to 8V and is calculated as follows:
+
+```
+voltage = ((Byte3 * 4) + ((Byte4 && 0xC0) / 64)) / 100
+```
+
 ### Message 4: UV Index
 
 Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.
@@ -91,6 +99,31 @@ The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/
 
 ```
 UVIndex = (byte3 << 8 + byte4) >> 6) / 50.0
+```
+
+### Message 5: Rain Rate
+
+Bytes 3 and 4 contain the rain rate information.  The rate is actually the time in seconds between rain bucket tips in the ISS.  The rain rate is calculated from the bucket tip rate and the size of the bucket (0.01" of rain for units sold in North America).  More information [here](http://www.wxforum.net/index.php?topic=23652.msg230631#msg230631 WXForum) and [here]( Dhttp://www.carluccio.de/davis-vue-hacking-part-2/ario's Blog).
+
+**TBD**: Is the rain bucket size different in different parts of the world, or is it the same and just calculated differently?
+**TODO**: write this up in actual code and (preferably) convert to the console's native units of inches per hour
+```
+no rain     if Byte3 == 0xFF
+
+rain intensity:
+
+light rain  if (Byte4 && 0x40) == 0 
+strong rain if (Byte4 && 0x40) == 0x40 
+
+light rain:
+
+time between clicks[s] = ((Byte4 && 0x30) / 16 * 250) + Byte3
+rainrate [mm/h] = 720 / (((Byte4 && 0x30) / 16 * 250) + Byte3)
+
+strong rain:
+
+time between clicks[s] = (((Byte4 && 0x30) / 16 * 250) + Byte3) / 16
+rainrate [mm/h] = 11520 / (((Byte4 && 0x30) / 16 * 250) + Byte3)
 ```
 ### Message 6: Solar Radiation
 
@@ -168,6 +201,8 @@ Update rates below are from Davis' specs and manuals. Data sizes and signing are
 - Solar radiation: 50 seconds
 - UV: 50 seconds
 - Soil Moisture: 62.5 seconds
+- Vue Supercap Voltage: 50 seconds
+- Rain Rate: 10 seconds
 
 I think all other outdoor related values are calculated in the console.
 The only headers (ie Byte 0) I see from my wireless VP2 with no additional
@@ -181,7 +216,7 @@ The rates they show up at are:
 - 40 shows either every 47.5 or 50 seconds
 - 50 shows every 10 seconds
 - 60 shows every 50 seconds
-- 0 shows every 10 seconds
+- 80 shows every 10 seconds
 - 90 shows either 45, 47.5, or 50 seconds
 - a0 shows alternately every 40 seconds and 10 seconds (interesting!)
 - e0 shows every 10 seconds
