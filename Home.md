@@ -1,6 +1,6 @@
 # Introduction
 ## What is DavisRFM69?
-DavisRFM69 is the result of efforts to reverse engineer the wireless transmissions by Davis Instruments in their weather stations, specifically their Integrated Sensor Suite (ISS) and the Vantage Pro2 Weather Station console.  A newer product, the Davis Vantage Vue, is a more integrated product with a few new messages added in, but is otherwise compatible.
+DavisRFM69 is the result of efforts to reverse engineer the wireless transmissions by Davis Instruments in their weather stations, specifically their Integrated Sensor Suite (ISS) and the Vantage Pro2 (VP2_ Weather Station console.  A newer product, the Davis Vantage Vue, is a more integrated product with a few new messages added in, but is otherwise compatible.
 
 # RF Transmission
 The system uses frequency-hopped spread spectrum for its transmission.  That might sound scary, but it isn't.  In a nutshell, here is how it works
@@ -8,30 +8,39 @@ The system uses frequency-hopped spread spectrum for its transmission.  That mig
 - the ISS is set to one of eight different channels.  All this does is change the timing between the packets.
 - The sequence of frequencies is always the same for a given setup, but the number of frequencies varies according to the region in which the console was sold.  For example, North American consoles use a set of 51 frequencies in the 915 MHz band, whereas consoles sold in Europe use only four frequencies in the 868 MHz band.
 
+The VP2 ISS uses a CC1020 chip to transmit the data in Gaussian Frequency Shift Keying (G-FSK) format.  That also is not as scary as it sounds.  Basically, the carrier is modulated by one of two tones representing a 0 bit or a 1 bit.  The CC1020 is transmit-only, whereas the CC1021 in the VP2 Console can either transmit or receive.  Davis did this to allow the console to act as a repeater that can relay data from one console to another.
+
+The Vantage Vue uses a newer variant of this chip that offloads a lot of the packet processing from the console's processor while maintaining compatibility between the older system and the newer one.  This allows a VP2 console to receive transmissions from a Vantage Vue.
+
+Packets are sent from the ISS every 2.5 seconds for an ISS set to a transmit ID of zero. The rate gets slower as the transmit ID increases by 1/16 of a second for every station ID number e.g. ID 1 transmits at an interval of 2.5625 seconds (ref: Davis Serial Protocol document). The data rate is 19.2 kbps and is transmitted from the ISS with the least significant bit first.
+[More here](http://madscientistlabs.blogspot.ca/2012/03/first-you-get-sugar.html "Madscientist Labs").
+
 # Protocol
-This is the protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console.  Packets are sent from the ISS every 2.5 seconds for an ISS set to a transmit
-ID of zero. The rate gets slower as the transmit ID increases by 1/16 of a second for every station ID number e.g. ID 1 transmits at an interval of 2.5625 seconds (ref: Davis Serial Protocol document). The data rate is 19.2 kbps and is transmitted from the ISS with least significant bit first. More here:
-http://madscientistlabs.blogspot.ca/2012/03/first-you-get-sugar.html
+This section describes the protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console.
 
 The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection is discussed in detail in:
 http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html.  Let's use the following STRMON snippet as an example.
 
-```0 = 60
+```
+0 = 60
 1 = 6
 2 = d3
 3 = ff
 4 = c0
 5 = 0
 6 = 78
-7 = 75```
+7 = 75
+```
 
 The eight bytes come from the ISS in this order. However, each byte comes in
 from the ISS with least significant bit first. The bit order has to be
 flipped before we can work with it. All values in the example above are in
 hex.
 
-Byte 0: This is a header. The upper nibble is the sensor the data is from, as
+**Byte 0**: This is a header. The upper nibble is the sensor the data is from, as
 follows.
+
+```
 4 = UV Index
 5 = ?
 6 = solar radiation
@@ -39,19 +48,19 @@ follows.
 9 = ?
 a = humidity
 e = rain
+```
 
-The lowest three bits in the low order nibble is the transmitter ID, set via dipswitches
-inside the unit.
-Ref: http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520
+The lowest three bits in the low order nibble is the transmitter ID, [set via dipswitches
+inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
 
 Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery
-is low. The bit is set to zero if the battery is OK, but is apparently only
+is low. The bit is set to zero if the battery is OK,  [but is apparently only
 set if the transmitter needs to run off the battery and not the solar-charged
-supercap.
+supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
 
-Reference: http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673
-Byte 1: Wind speed in mph. Wind speed is updated every transmission. Simple.
-Byte 2: Wind direction from 1 to 360 degrees. Wind direction is updated every
+**Byte 1**: Wind speed in mph. Wind speed is updated every transmission. Simple.
+
+**Byte 2**: Wind direction from 1 to 360 degrees. Wind direction is updated every
 transmission. The wind reading is contained in a single byte that limits the
 maximum value to 255. It is converted to a range of 1 to 360 degrees by
 scaling the byte value by 360 / 255. A wind speed reading of 0xd3 = 211
@@ -61,9 +70,9 @@ Davis says that 0 indicates it can't get a reading, so you'd never see wind
 straight out of the North unless your wind vane is broken.
 Reference: http://www.wxforum.net/index.php?topic=10531.msg101523#msg101523
 
-Byte 6: High byte of the 16 bit CRC (0x78 in our example above)
+**Byte 6**: High byte of the 16 bit CRC (0x78 in our example above)
 
-Byte 7: Low byte of the 16 bit CRC (0x75 in our example above)
+**Byte 7**: Low byte of the 16 bit CRC (0x75 in our example above)
 
 The CRC is the same as that on the serial interface and is documented in the
 Davis "VantageSerialProtocolDocs_v230.pdf" document. The first six bytes can
@@ -72,7 +81,7 @@ Alternatively, all eight bytes can be run through the calculation and the
 result will be zero if the CRC is valid. Pocketwx uses the CRC algorithm from
 http://www.menie.org/georges/embedded
 
-Bytes 3 - 5: Depend on the sensor being read at the time. Need to work
+**Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work
 through these. This is what is known now.
 
 Message 4:
