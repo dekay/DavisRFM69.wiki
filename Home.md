@@ -15,11 +15,13 @@ The Vantage Vue uses a newer variant of this chip that offloads a lot of the pac
 Packets are sent from the ISS every 2.5 seconds for an ISS set to a transmit ID of zero. The rate gets slower as the transmit ID increases by 1/16 of a second for every station ID number e.g. ID 1 transmits at an interval of 2.5625 seconds (ref: Davis Serial Protocol document). The data rate is 19.2 kbps and is transmitted from the ISS with the least significant bit first.
 [More here](http://madscientistlabs.blogspot.ca/2012/03/first-you-get-sugar.html "Madscientist Labs").
 
-## Protocol
-This section describes the protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console.
+## Message Protocol
+This section describes the message protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console. The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection is discussed in detail in:
+http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html.  
 
-The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection is discussed in detail in:
-http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html.  Let's use the following STRMON snippet as an example.
+> **Note**: since that post was written, Davis issued a firmware update to lock out this kind of connection along with disabling third-party data loggers.  If your console is equipped with Firmware 3.0 or greater, a simple USB to Serial Adapter isn't going to work.  JoeBean on WXForum.net [wrote an epic post](http://www.wxforum.net/index.php?topic=18110.msg235399#msg235399 WXForum) that summarizes the reverse engineering effort by many others into one concise writeup detailing how to build your own data logger.
+
+Let's use the following STRMON snippet as an example.
 
 ```
 0 = 60
@@ -51,7 +53,7 @@ e = Rain
 
 The lowest three bits in the low order nibble is the transmitter ID, [set via dipswitches inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
 
-Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery is low. The bit is set to zero if the battery is OK, [but is apparently only set if the transmitter needs to run off the battery and not the solar-charged supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
+Bit 3 in the low order nibble of Byte 0 indicates if the transmitter battery is low. The bit is set to zero if the battery is OK, [but is apparently only set if the transmitter needs to run off the battery and not the solar-charged supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
 
 **Byte 1**: Wind speed in mph. Wind speed is updated every transmission. Simple.
 
@@ -60,19 +62,19 @@ Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery is 
 Wind direction is treated differently between the VP2 and the Vue because of the different types of sensors used between the two units.  The VP2 uses a potentiometer with a significant dead zone around North. No values are reported between 8 and 352 degrees inclusive. These values correspond to received byte values of 1 and 255 respectively.  So for a VP2...
 
 ```
-if (byte2 == 0)
+if (Byte2 == 0)
   windDirection = 360;
 else
-  windDirection = 9 + byte2 * 342.0 / 255.0;
+  windDirection = 9 + Byte2 * 342.0 / 255.0;
 ```
 
 The Vue uses a Hall Effect sensor and this dead zone is significantly reduced. [This is the code](http://www.wxforum.net/index.php?topic=21967.msg213307#msg213307 WXForum) for calculating the wind speed for the Vue.
 
 ```
-if (byte2 == 0)
+if (Byte2 == 0)
   windDirection = 360;
 else
-  windDirection = (byte2 * 1.40625) + .3;
+  windDirection = (Byte2 * 1.40625) + .3;
 ```
 
 **Byte 6**: High byte of the 16 bit CRC (0x78 in our example above)
@@ -98,7 +100,7 @@ Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lo
 The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum).
 
 ```
-UVIndex = (byte3 << 8 + byte4) >> 6) / 50.0
+UVIndex = (Byte3 << 8 + Byte4) >> 6) / 50.0
 ```
 
 ### Message 5: Rain Rate
@@ -106,6 +108,7 @@ UVIndex = (byte3 << 8 + byte4) >> 6) / 50.0
 Bytes 3 and 4 contain the rain rate information.  The rate is actually the time in seconds between rain bucket tips in the ISS.  The rain rate is calculated from the bucket tip rate and the size of the bucket (0.01" of rain for units sold in North America).  More information [here](http://www.wxforum.net/index.php?topic=23652.msg230631#msg230631 WXForum) and [here]( Dhttp://www.carluccio.de/davis-vue-hacking-part-2/ario's Blog).
 
 **TBD**: Is the rain bucket size different in different parts of the world, or is it the same and just calculated differently?
+
 **TODO**: write this up in actual code and (preferably) convert to the console's native units of inches per hour
 ```
 no rain     if Byte3 == 0xFF
@@ -130,7 +133,7 @@ rainrate [mm/h] = 11520 / (((Byte4 && 0x30) / 16 * 250) + Byte3)
 Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
 
 ```
-Solar radiation = (byte3 << 8 + byte4) >> 6) * 1.757936
+Solar radiation = (Byte3 << 8 + Byte4) >> 6) * 1.757936
 ```
 
 ### Message 8: Temperature
@@ -140,11 +143,24 @@ value is signed with 0x0000 representing 0F. This reading in the old version
 of the ISS was taked from an analog sensor and measured by an A/D. The newer
 ISS uses a digital sensor but still represents the data in the same way. 160
 counts (0xa0) represents 1 degree F. A message of
+```
 80 04 70 0f 99 00 91 11
+```
 represents temperature as 0x0f99, or 3993 decimal. Divide 3993 by 160 to get
 the console reading of 25.0F
+```
+tempF = ((Byte3 * 256 + Byte4) / 160
+```
 
-### Message a:
+### Message 9: Wind Gust Speed
+
+gust speed Msg-ID 0x9 (every 50 seconds):
+This message transmits the maximum wind speed during the last 10 minutes.  The units are in miles per hour, in-keeping with the Davis convention of using Imperial units as their base and converting in the console as required.
+```
+gust = Byte3
+```
+
+### Message a: Humidity
 
 Humidity is represented as two bytes in Byte 3 and Byte 4 as a ten bit value.  Bits 5 and 4 in Byte 4 are the two most significant bits. Byte 3 is the low order byte. The ten bit value is then 10x the humidity value displayed on the console. The function of the four low order bits in Byte 3 that cause the apparent jitter are not known.
 
@@ -201,12 +217,8 @@ Update rates below are from Davis' specs and manuals. Data sizes and signing are
 - Solar radiation: 50 seconds
 - UV: 50 seconds
 - Soil Moisture: 62.5 seconds
-- Vue Supercap Voltage: 50 seconds
-- Rain Rate: 10 seconds
 
-I think all other outdoor related values are calculated in the console.
-The only headers (ie Byte 0) I see from my wireless VP2 with no additional
-sensors connected are:
+I think all other outdoor related values are calculated in the console. The only headers (ie Byte 0) I see from my wireless VP2 with no additional sensors connected are:
 
 ```
 40 50 60 80 90 a0 e0
@@ -220,5 +232,3 @@ The rates they show up at are:
 - 90 shows either 45, 47.5, or 50 seconds
 - a0 shows alternately every 40 seconds and 10 seconds (interesting!)
 - e0 shows every 10 seconds
-
-These rates along with the rates given in the Davis manual should make correlating the data a lot easier.
