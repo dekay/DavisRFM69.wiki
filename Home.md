@@ -1,8 +1,8 @@
-# Introduction
-## What is DavisRFM69?
+## Introduction
+### What is DavisRFM69?
 DavisRFM69 is the result of efforts to reverse engineer the wireless transmissions by Davis Instruments in their weather stations, specifically their Integrated Sensor Suite (ISS) and the Vantage Pro2 (VP2_ Weather Station console.  A newer product, the Davis Vantage Vue, is a more integrated product with a few new messages added in, but is otherwise compatible.
 
-# RF Transmission
+## RF Transmission
 The system uses frequency-hopped spread spectrum for its transmission.  That might sound scary, but it isn't.  In a nutshell, here is how it works
 - the ISS transmits a packet at one frequency, goes into a low power mode, and then wakes up and transmits its next packet a short time later.  
 - the ISS is set to one of eight different channels.  All this does is change the timing between the packets.
@@ -15,7 +15,7 @@ The Vantage Vue uses a newer variant of this chip that offloads a lot of the pac
 Packets are sent from the ISS every 2.5 seconds for an ISS set to a transmit ID of zero. The rate gets slower as the transmit ID increases by 1/16 of a second for every station ID number e.g. ID 1 transmits at an interval of 2.5625 seconds (ref: Davis Serial Protocol document). The data rate is 19.2 kbps and is transmitted from the ISS with the least significant bit first.
 [More here](http://madscientistlabs.blogspot.ca/2012/03/first-you-get-sugar.html "Madscientist Labs").
 
-# Protocol
+## Protocol
 This section describes the protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console.
 
 The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection is discussed in detail in:
@@ -37,13 +37,16 @@ The eight bytes come from the ISS in this order. However, each byte comes in fro
 **Byte 0**: This is a header. The upper nibble is the sensor the data is from, as follows.  Some of these messages are Vantage Vue specific.
 
 ```
+2 = Supercap voltage (Vue only)
+3 = ?
 4 = UV Index
-5 = ?
-6 = solar radiation
-8 = temperature
-9 = ?
-a = humidity
-e = rain
+5 = Rain rate
+6 = Solar radiation
+7 = Solar Cell output (Vue only)
+8 = Temperature
+9 = Wind gust
+a = Humidity
+e = Rain
 ```
 
 The lowest three bits in the low order nibble is the transmitter ID, [set via dipswitches inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
@@ -80,7 +83,7 @@ The CRC is the same as that on the serial interface and is documented in the Dav
 
 **Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work through these. This is what is known now.
 
-## Message 4: UV Index
+### Message 4: UV Index
 
 Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.
 
@@ -89,7 +92,7 @@ The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/
 ```
 UVIndex = (byte3 << 8 + byte4) >> 6) / 50.0
 ```
-## Message 6: Solar Radiation
+### Message 6: Solar Radiation
 
 Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
 
@@ -97,7 +100,7 @@ Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The
 Solar radiation = (byte3 << 8 + byte4) >> 6) * 1.757936
 ```
 
-## Message 8: Temperature
+### Message 8: Temperature
 
 Byte 3 and 4 are temperature. The first byte is MSB and the second LSB. The
 value is signed with 0x0000 representing 0F. This reading in the old version
@@ -108,7 +111,7 @@ counts (0xa0) represents 1 degree F. A message of
 represents temperature as 0x0f99, or 3993 decimal. Divide 3993 by 160 to get
 the console reading of 25.0F
 
-## Message a:
+### Message a:
 
 Humidity is represented as two bytes in Byte 3 and Byte 4 as a ten bit value.  Bits 5 and 4 in Byte 4 are the two most significant bits. Byte 3 is the low order byte. The ten bit value is then 10x the humidity value displayed on the console. The function of the four low order bits in Byte 3 that cause the apparent jitter are not known.
 
@@ -127,7 +130,7 @@ The corresponding humidity is calculated as
 The displayed humidity at the time was 90%. The console rounds the value. 
 [More here](http://madscientistlabs.blogspot.ca/2012/05/its-not-heat.html "Madscientist Labs").
 
-## Message e:
+### Message e:
 
 Rain is in Byte 3. It is a running total of bucket tips that wraps back around to 0 eventually from the ISS. It is up to the console to keep track of changes in this byte.
 
@@ -140,7 +143,7 @@ The example below is bound to confuse: the leading value is the elapsed time sin
 2457.1,224,10,29,41,3,0
 ```
 
-## Protocol Summary
+### Protocol Summary
 To summarize:
 - Byte 0 is a header.
 - Byte 1 always represents wind speed
@@ -148,6 +151,7 @@ To summarize:
 - Bytes 3-5 will carry other data according to the header in Byte 0
 - Bytes 6 and 7 always represents the checksum with high byte first
 
+### Miscellaneous Notes
 From my notes to help work the rest of this out:
 
 Signed values from the weather station console are two's complement, least significant byte first. Note that pressure is measured by the console and not the ISS, so don't expect it to appear in the STRMON output.
