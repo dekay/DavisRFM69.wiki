@@ -32,10 +32,7 @@ http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-requi
 7 = 75
 ```
 
-The eight bytes come from the ISS in this order. However, each byte comes in
-from the ISS with least significant bit first. The bit order has to be
-flipped before we can work with it. All values in the example above are in
-hex.
+The eight bytes come from the ISS in this order. However, each byte comes in from the ISS with least significant bit first. The bit order has to be flipped before we can work with it. All values in the example above are in hex.
 
 **Byte 0**: This is a header. The upper nibble is the sensor the data is from, as follows.  Some of these messages are Vantage Vue specific.
 
@@ -49,13 +46,9 @@ a = humidity
 e = rain
 ```
 
-The lowest three bits in the low order nibble is the transmitter ID, [set via dipswitches
-inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
+The lowest three bits in the low order nibble is the transmitter ID, [set via dipswitches inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
 
-Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery
-is low. The bit is set to zero if the battery is OK, [but is apparently only
-set if the transmitter needs to run off the battery and not the solar-charged
-supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
+Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery is low. The bit is set to zero if the battery is OK, [but is apparently only set if the transmitter needs to run off the battery and not the solar-charged supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
 
 **Byte 1**: Wind speed in mph. Wind speed is updated every transmission. Simple.
 
@@ -92,14 +85,13 @@ The CRC is the same as that on the serial interface and is documented in the Dav
 Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.
 
 The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum).
-UV Index = (byte3 << 8 + byte4) >> 6) / 50.0
 
+```
+UVIndex = (byte3 << 8 + byte4) >> 6) / 50.0
+```
 ## Message 6: Solar Radiation
 
-Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB.
-The lower nibble of the 4th byte is again always 5, so they only use the first
-three nibbles. A value of FF in the third byte indicates that no sensor is
-present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
+Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
 
 ```
 Solar radiation = (byte3 << 8 + byte4) >> 6) * 1.757936
@@ -116,31 +108,39 @@ counts (0xa0) represents 1 degree F. A message of
 represents temperature as 0x0f99, or 3993 decimal. Divide 3993 by 160 to get
 the console reading of 25.0F
 
-Message a:
+## Message a:
 
-Humidity is represented as two bytes in Byte 3 and Byte 4 as a ten bit value.
-Bits 5 and 4 in Byte 4 are the two most significant bits. Byte 3 is the
-low order byte. The ten bit value is then 10x the humidity value displayed on
-the console. The function of the four low order bits in Byte 3 that cause the
-apparent jitter are not known. Here is an example.
+Humidity is represented as two bytes in Byte 3 and Byte 4 as a ten bit value.  Bits 5 and 4 in Byte 4 are the two most significant bits. Byte 3 is the low order byte. The ten bit value is then 10x the humidity value displayed on the console. The function of the four low order bits in Byte 3 that cause the apparent jitter are not known.
+
+Here is an example using an actual message from my console.
+
+```
 a0 06 52 83 38 00 5a c8
-((0x38 >> 4) << 8) + 0x83 = 131 + 768 = 899 = 89.9% Relative Humidity
-The displayed humidity at the time was 90%. The console rounds the value.
-Reference: http://madscientistlabs.blogspot.ca/2012/05/its-not-heat.html
-Message e:
+```
 
-Rain is in Byte 3. It is a running total of bucket tips that wraps back
-around to 0 eventually from the ISS. It is up to the console to keep track of
-changes in this byte. The example below is bound to confuse: the leading
-value is the elapsed time since data collection started (in seconds), all
-bytes have been converted to decimal, and the last two CRC bytes have been
-stripped off. A tip of the rain bucket causes the value the ISS is sending
-from a steady value of 40 to a new value of 41.
+The corresponding humidity is calculated as
+
+```
+((0x38 >> 4) << 8) + 0x83 = 131 + 768 = 899 = 89.9% Relative Humidity
+```
+
+The displayed humidity at the time was 90%. The console rounds the value. 
+[More here](http://madscientistlabs.blogspot.ca/2012/05/its-not-heat.html "Madscientist Labs").
+
+## Message e:
+
+Rain is in Byte 3. It is a running total of bucket tips that wraps back around to 0 eventually from the ISS. It is up to the console to keep track of changes in this byte.
+
+The example below is bound to confuse: the leading value is the elapsed time since data collection started (in seconds), all bytes have been converted to decimal, and the last two CRC bytes have been stripped off. A tip of the rain bucket causes the value the ISS is sendingfrom a steady value of 40 to a new value of 41.
+
+```
 2426.3,224,16,33,40,1,0
 2436.6,224,11,36,40,1,0
 2446.8,224,9,29,41,2,0
 2457.1,224,10,29,41,3,0
+```
 
+## Protocol Summary
 To summarize:
 - Byte 0 is a header.
 - Byte 1 always represents wind speed
@@ -155,10 +155,8 @@ Signed values from the weather station console are two's complement, least signi
 Update rates below are from Davis' specs and manuals. Data sizes and signing are as per the loop command and are what one might expect out of STRMON but not always. I noted above that wind direction via STRMON is actually one byte unsigned. There may be other exceptions.
 - Outside temp: 10 seconds in 10th of a degree F, two bytes signed (message e in STRMON, bytes 3 and 4).
 - Winds speed: 2.5 seconds, one byte unsigned (Byte 1 in STRMON, always)
-- Wind direction: 2.5 seconds, two bytes unsigned from 1 to 360 (one byte
-via STRMON, Byte 2 always)
-- Outside humidity: 50 seconds in percent, one byte unsigned (message a in
-STRMON, bytes 3 and 4)
+- Wind direction: 2.5 seconds, two bytes unsigned from 1 to 360 (one byte via STRMON, Byte 2 always)
+- Outside humidity: 50 seconds in percent, one byte unsigned (message a in STRMON, bytes 3 and 4)
 - Rain: 10 seconds. This is in counts of 0.01 inches.
 - Pressure: in Hg/1000, two bytes unsigned (Rate????)
 - Leaf Wetness: 40 seconds
@@ -166,17 +164,22 @@ STRMON, bytes 3 and 4)
 - Solar radiation: 50 seconds
 - UV: 50 seconds
 - Soil Moisture: 62.5 seconds
+
 I think all other outdoor related values are calculated in the console.
 The only headers (ie Byte 0) I see from my wireless VP2 with no additional
 sensors connected are:
+
+```
 40 50 60 80 90 a0 e0
+```
+
 The rates they show up at are:
--40 shows either every 47.5 or 50 seconds
--50 shows every 10 seconds
--60 shows every 50 seconds
--80 shows every 10 seconds
--90 shows either 45, 47.5, or 50 seconds
--a0 shows alternately every 40 seconds and 10 seconds (interesting!)
--e0 shows every 10 seconds
-These rates along with the rates given in the Davis manual should make
-correlating the data a lot easier.
+- 40 shows either every 47.5 or 50 seconds
+- 50 shows every 10 seconds
+- 60 shows every 50 seconds
+- 0 shows every 10 seconds
+- 90 shows either 45, 47.5, or 50 seconds
+- a0 shows alternately every 40 seconds and 10 seconds (interesting!)
+- e0 shows every 10 seconds
+
+These rates along with the rates given in the Davis manual should make correlating the data a lot easier.
