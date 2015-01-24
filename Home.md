@@ -37,8 +37,7 @@ from the ISS with least significant bit first. The bit order has to be
 flipped before we can work with it. All values in the example above are in
 hex.
 
-**Byte 0**: This is a header. The upper nibble is the sensor the data is from, as
-follows.
+**Byte 0**: This is a header. The upper nibble is the sensor the data is from, as follows.  Some of these messages are Vantage Vue specific.
 
 ```
 4 = UV Index
@@ -54,59 +53,59 @@ The lowest three bits in the low order nibble is the transmitter ID, [set via di
 inside the unit](http://www.wxforum.net/index.php?topic=10531.msg101520#msg101520 "WXForum").
 
 Bit 3 in the low order nibble of byte 0 indicates if the transmitter battery
-is low. The bit is set to zero if the battery is OK,  [but is apparently only
+is low. The bit is set to zero if the battery is OK, [but is apparently only
 set if the transmitter needs to run off the battery and not the solar-charged
 supercap](http://www.wxforum.net/index.php?topic=15273.msg149673#msg149673 "WXForum").
 
 **Byte 1**: Wind speed in mph. Wind speed is updated every transmission. Simple.
 
-**Byte 2**: Wind direction from 1 to 360 degrees. Wind direction is updated every
-transmission. The wind reading is contained in a single byte that limits the
-maximum value to 255. It is converted to a range of 1 to 360 degrees by
-scaling the byte value by 360 / 255. A wind speed reading of 0xd3 = 211
-(decimal) * 360 / 255 = 297.
+**Byte 2**: Wind direction from 1 to 360 degrees. Wind direction is updated every transmission. The wind reading is contained in a single byte that limits the maximum value to 255. Davis says that 0 indicates it can't get a reading, so you'd never see wind straight out of the North [unless your wind vane is broken](http://www.wxforum.net/index.php?topic=10531.msg101523#msg101523 "WXForum").
 
-Davis says that 0 indicates it can't get a reading, so you'd never see wind
-straight out of the North unless your wind vane is broken.
-Reference: http://www.wxforum.net/index.php?topic=10531.msg101523#msg101523
+Wind direction is treated differently between the VP2 and the Vue because of the different types of sensors used between the two units.  The VP2 uses a potentiometer with a significant dead zone around North. No values are reported between 8 and 352 degrees inclusive. These values correspond to received byte values of 1 and 255 respectively.  So for a VP2...
+
+```
+if (byte2 == 0)
+  windDirection = 360;
+else
+  windDirection = 9 + byte2 * 342.0 / 255.0;
+```
+
+The Vue uses a Hall Effect sensor and this dead zone is significantly reduced. [This is the code](http://www.wxforum.net/index.php?topic=21967.msg213307#msg213307 WXForum) for calculating the wind speed for the Vue.
+
+```
+if (byte2 == 0)
+  windDirection = 360;
+else
+  windDirection = (byte2 * 1.40625) + .3;
+```
 
 **Byte 6**: High byte of the 16 bit CRC (0x78 in our example above)
 
 **Byte 7**: Low byte of the 16 bit CRC (0x75 in our example above)
 
-The CRC is the same as that on the serial interface and is documented in the
-Davis "VantageSerialProtocolDocs_v230.pdf" document. The first six bytes can
-be run through the calcuation and checked against the seventh and eight bytes.
-Alternatively, all eight bytes can be run through the calculation and the
-result will be zero if the CRC is valid. Pocketwx uses the CRC algorithm from
-http://www.menie.org/georges/embedded
+The CRC is the same as that on the serial interface and is documented in the Davis "VantageSerialProtocolDocs_v230.pdf" document. The first six bytes can be run through the calcuation and checked against the seventh and eight bytes. Alternatively, all eight bytes can be run through the calculation and the result will be zero if the CRC is valid. My code uses [this CRC algorithm](http://www.menie.org/georges/embedded).
 
-**Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work
-through these. This is what is known now.
+**Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work through these. This is what is known now.
 
-Message 4:
+## Message 4: UV Index
 
-Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB.
-The lower nibble of the 4th byte is always 5, so they only use the first
-three nibbles. A value of FF in the third byte indicates that no sensor is
-present.
+Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.
 
-The UV index is calcuated as follows.
+The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum).
 UV Index = (byte3 << 8 + byte4) >> 6) / 50.0
-Reference: http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506
-Reference: http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548
 
-Message 6:
+## Message 6: Solar Radiation
 
 Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB.
 The lower nibble of the 4th byte is again always 5, so they only use the first
 three nibbles. A value of FF in the third byte indicates that no sensor is
-present.
+present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 WXForum) and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 WXForum) for further discussion.
 
+```
 Solar radiation = (byte3 << 8 + byte4) >> 6) * 1.757936
-Reference: http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506
-Reference: http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548
-Message 8:
+```
+
+## Message 8: Temperature
 
 Byte 3 and 4 are temperature. The first byte is MSB and the second LSB. The
 value is signed with 0x0000 representing 0F. This reading in the old version
