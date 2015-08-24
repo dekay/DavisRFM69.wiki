@@ -1,4 +1,4 @@
-This page describes the message protocol used by the Davis Weather wiressless Integrated Sensor Suite (ISS) to communicate its readings back to the console. The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection [is discussed in detail here.](http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html "MadScientist Labs")
+This page describes the message protocol used by the Davis Weather wireless Integrated Sensor Suite (ISS) to communicate its readings back to the console. The starting point for reverse engineering the protocol is the output from the STRMON command when connected to the console with an LVTTL serial connection.  This connection [is discussed in detail here.](http://madscientistlabs.blogspot.ca/2011/01/davis-weatherlink-software-not-required.html "MadScientist Labs")
 
 > **Note**: since that post was written, Davis issued a firmware update to lock out this kind of connection along with disabling third-party data loggers.  If your console is equipped with Firmware 3.0 or greater, a simple USB to Serial Adapter isn't going to work.  JoeBean on WXForum.net [wrote an epic post](http://www.wxforum.net/index.php?topic=18110.msg235399#msg235399 "WXForum") that summarizes the reverse engineering effort by many others into one concise writeup detailing how to build your own data logger.
 
@@ -40,8 +40,9 @@ Bit 3 in the low order nibble of Byte 0 indicates if the transmitter battery is 
 
 **Byte 2**: Wind direction from 1 to 360 degrees. Wind direction is updated every transmission. The wind reading is contained in a single byte that limits the maximum value to 255. Davis says that 0 indicates it can't get a reading, so you'd never see wind straight out of the North [unless your wind vane is broken](http://www.wxforum.net/index.php?topic=10531.msg101523#msg101523 "WXForum").
 
-Wind direction is treated differently between the VP2 and the Vue because of the different types of sensors used between the two units.  The VP2 uses a potentiometer with a significant dead zone around North. No values are reported between 8 and 352 degrees inclusive. These values correspond to received byte values of 1 and 255 respectively.  So for a VP2...
+Wind direction is treated differently between the VP2 and the Vue because of the different types of sensors used between the two units.  The VP2 uses a potentiometer with a significant dead zone around North. No values are reported between 352 and 8 degrees inclusive. These values correspond to received byte values of 255 and 1 respectively.  So for a VP2...
 
+cmatteri: This code conflicts with the previous two paragraphs in that it treats 0 as a valid reading. With my VP2 ISS, I often get 0 readings when the wind is coming from the north, so I'm pretty sure 0 is a valid reading.
 ```
 if (Byte2 == 0)
   windDirection = 360;
@@ -62,7 +63,7 @@ else
 
 **Byte 7**: Low byte of the 16 bit CRC (0x75 in our example above)
 
-The CRC is the same as that on the serial interface and is documented in the Davis "VantageSerialProtocolDocs_v230.pdf" document. The first six bytes can be run through the calcuation and checked against the seventh and eight bytes. Alternatively, all eight bytes can be run through the calculation and the result will be zero if the CRC is valid. My code uses [this CRC algorithm](http://www.menie.org/georges/embedded).
+The CRC is the same as that on the serial interface and is documented in the Davis "VantageSerialProtocolDocs_v230.pdf" document. It's name is CRC-16-CCITT. The first six bytes can be run through the calcuation and checked against the seventh and eight bytes. Alternatively, all eight bytes can be run through the calculation and the result will be zero if the CRC is valid. My code uses [this CRC algorithm](http://www.menie.org/georges/embedded).
 
 **Bytes 3 - 5**: Depend on the sensor being read at the time. Need to work through these. This is what is known now.
 
