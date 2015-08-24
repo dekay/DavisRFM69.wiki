@@ -82,7 +82,7 @@ Bytes 3 and 4 are for UV Index. The first byte is MSB and the second LSB. The lo
 The UV index is calcuated as follows as discussed [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 "WXForum") and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 "WXForum").
 
 ```
-UVIndex = (Byte3 << 8 + Byte4) >> 6) / 50.0
+UVIndex = ((Byte3 << 8) + Byte4) >> 6) / 50.0
 ```
 
 ### Message 5: Rain Rate
@@ -115,7 +115,7 @@ rainrate [mm/h] = 11520 / (((Byte4 && 0x30) / 16 * 250) + Byte3)
 Bytes 3 and 4 are solar radiation. The first byte is MSB and the second LSB. The lower nibble of the 4th byte is again always 5, so they only use the first three nibbles. A value of FF in the third byte indicates that no sensor is present.  See [here](http://www.wxforum.net/index.php?topic=18489.msg178506#msg178506 "WXForum") and [here](http://www.wxforum.net/index.php?topic=18489.msg190548#msg190548 "WXForum") for further discussion.
 
 ```
-Solar radiation = (Byte3 << 8 + Byte4) >> 6) * 1.757936
+Solar radiation = (((Byte3 << 8) + Byte4) >> 6) * 1.757936
 ```
 
 ### Message 8: Temperature
