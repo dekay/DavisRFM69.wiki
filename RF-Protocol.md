@@ -1,6 +1,6 @@
 The Davis system uses frequency-hopped spread spectrum for its transmission.  That might sound scary, but it isn't.  In a nutshell, here is how it works
 - the ISS transmits a packet at one frequency, goes into a low power mode, and then wakes up and transmits its next packet a short time later.  
-- the ISS is set to one of eight different channels.  All this does is change the timing between the packets.
+- the ISS is set to one of eight different IDs.  All this does is change the timing between the packets.
 - The sequence of frequencies is always the same for a given setup, but the number of frequencies varies according to the region in which the console was sold.  For example, North American consoles use a set of 51 frequencies in the 915 MHz band, whereas consoles sold in Europe use only four frequencies in the 868 MHz band.
 
 The VP2 ISS uses a CC1020 chip to transmit the data in Gaussian Frequency Shift Keying (G-FSK) format.  That also is not as scary as it sounds.  Basically, the carrier is modulated by one of two tones representing a 0 bit or a 1 bit.  The CC1020 is transmit-only, whereas the CC1021 in the VP2 Console can either transmit or receive.  Davis did this to allow the console to act as a repeater that can relay data from one console to another.
