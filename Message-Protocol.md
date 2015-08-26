@@ -137,9 +137,16 @@ tempF = ((Byte3 * 256 + Byte4) / 160
 ### Message 9: Wind Gust Speed
 
 gust speed Msg-ID 0x9 (every 50 seconds):
-This message transmits the maximum wind speed during the last 10 minutes.  The units are in miles per hour, in-keeping with the Davis convention of using Imperial units as their base and converting in the console as required.
+This message transmits the maximum wind speed during the last 10 minutes (it appears to be the maximum in the last ten message 9 intervals, for an exact time of packet_period * message_9_period * 10 = (40 + id) / 16 * 20 * 10).  The units are in miles per hour, in-keeping with the Davis convention of using Imperial units as their base and converting in the console as required. 
+
+It is likely that the ISS only measures the wind once for each packet. This would imply that the value in message 9 will never be higher than the wind value in byte 1 of some packet. Message 9, due to it's long period, has poorer precision than the wind speed in byte 0, and it does not report the direction of the wind gust. Thus, it is best to use message 9 as a backup in case a packet reporting a gust was missed.
+
+The upper nibble of byte 5 contains an index ranging from 0 to 9 that indicates which of the last ten message 9 intervals the gust occurred in. If there is a tie between two or more intervals, the index is set to the most recent one. This information can be used to only count each gust once, or perhaps more importantly, to not count a gust when it was recorded in byte 1 of some packet. See [here](https://github.com/cmatteri/CC1101-Weather-Receiver/blob/master/ccwxrxvp2/bin/user/ccwxrxvp2.py) (specifically calculate_wind_gust) for an implementation in a Weewx driver.
+
+Message 9 includes an index 
 ```
 gust = Byte3
+gust_index = Byte5 >> 4
 ```
 
 ### Message a: Humidity
