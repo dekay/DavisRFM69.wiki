@@ -219,8 +219,8 @@ The rates they show up at are (with a transmitter ID of 1, i.e. one packet every
 
 [Kobuki has suggested](http://www.wxforum.net/index.php?topic=24981.msg240421#msg240421) that the message types for the VP2 ISS follow the following fixed order, which is mostly consistent with the above timings. It's unlikely that messages 4 and 9 can show up at rates other than every 20th packet, as that would mess up the timings for 8, e, and 5.
 
-8, e, 5, 4,
-8, e, 5, 9,
-8, e, 5, a,
-8, e, 5, a,
-8, e, 5, 6
+    8, e, 5, 4,
+    8, e, 5, 9,
+    8, e, 5, a,
+    8, e, 5, a,
+    8, e, 5, 6
