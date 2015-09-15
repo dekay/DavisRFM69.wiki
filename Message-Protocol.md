@@ -194,6 +194,11 @@ To summarize:
 - Bytes 3-5 will carry other data according to the header in Byte 0
 - Bytes 6 and 7 always represents the checksum with high byte first
 
+### Repeaters
+Davis actually uses 10 byte packets, but if you are not attempting to receive transmissions from repeaters, it is safe to ignore the last two bytes, which are both set to 0xff in packets from non-repeater transmitters.
+
+In packets from repeaters, bytes 8 and 9 contain data regarding the repeaters whose purpose is not yet known (though it doesn't need to be known to receive data from repeaters). The CRC in bytes 6 and 7 is calculated on bytes (1, 2, 3, 4, 5, 8, 9), as opposed to bytes (1, 2, 3, 4, 5) for non-repeater packets.
+
 ### Miscellaneous Notes
 From my notes to help work the rest of this out:
 
