@@ -32,3 +32,5 @@ This epic hack comes from Ingineer on WXForm, who noticed that the Davis VP2 Con
 [DeKay's RFM69](http://madscientistlabs.blogspot.ca/2014/02/build-your-own-davis-weather-station_17.html "MadScientist Labs") [Github link](https://github.com/dekay/DavisRFM69 "Github")
 
 [Kobuki's improved firmware](https://github.com/kobuki/DavisRFM69 "Github")
+
+[cmatteri's CC1101 based receiver](https://github.com/cmatteri/CC1101-Weather-Receiver) Supports multiple IDs, soil moisture stations, and repeaters.
