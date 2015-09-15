@@ -183,6 +183,9 @@ The example below is bound to confuse: the leading value is the elapsed time sin
 2457.1,224,10,29,41,3,0
 ```
 
+### Message f:
+[Soil Moisture Station Protocol](https://github.com/cmatteri/CC1101-Weather-Receiver/wiki/Soil-Moisture-Station-Protocol)
+
 ### Protocol Summary
 To summarize:
 - Byte 0 is a header.
