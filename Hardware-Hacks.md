@@ -13,7 +13,7 @@ That was followed a little while later with a [DIY datalogger hack](http://madsc
 ![DIY Davis Datalogger](http://3.bp.blogspot.com/-vgu8s3Ldc7Y/Tr9AHWjmc4I/AAAAAAAAARg/EILHHnookzg/s400/Logger+Breadboard.jpg)
 
 #### DIY Data Logger - Console Firmware 3.0+
-Davis Console Firmware 3.0+ included a "feature" that disabled direct serial connections to the console as well as third party data loggers.  Torkelmj [did an amazing writeup](http://meteo.annoyingdesigns.com/DavisSPI.pdf "AnnoyingDesigns") explored every nook and cranny on the issue.
+Davis Console Firmware 3.0+ included a "feature" that disabled direct serial connections to the console as well as third party data loggers.  Torkelmj [did an amazing writeup](http://wx.annoyingdesigns.com/DavisSPI.pdf "AnnoyingDesigns") explored every nook and cranny on the issue.
 
 Davis' method worked.  For a little while, anyway.  The combined efforts of a number of people are summarized in [JoeBean's WXForum writeup](http://www.wxforum.net/index.php?topic=18110.msg235399#msg235399 "WXForum") showing how to build a datalogger that works with this newer firmware.
 It includes belfryboy's PCB design, a parts list, and some Arduino code that you'll need to program the security register in the Atmel flash chip.  This last bit is needed to fool the console into thinking you've got a genuine Davis logger attached.
